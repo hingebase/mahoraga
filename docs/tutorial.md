@@ -168,9 +168,9 @@ The script respects the environment variable `PIXI_NO_PATH_UPDATE`
 #### Local development
 !!! info "Note"
 
-    Mirror configuration requires uv version 0.12.24 or later.
+    Mirror configuration requires uv version 0.13.10 or later.
 For local development, we recommend installing [Pyodide][10] with uv. Make sure
-you have run the configuration script [above][3] with uv >=0.12.24. If in doubt,
+you have run the configuration script [above][3] with uv >=0.13.10. If in doubt,
 you may rerun it at any time.
 Create a new virtual environment with Pyodide installed:
 ``` sh
@@ -178,10 +178,20 @@ uv venv -p pyodide@{{ pyodide_python_version }}
 ```
 It's recommended to create a project-level `uv.toml` with the following
 settings so that `uv pip install` works as expected:
-``` toml title="uv.toml"
+``` toml title="uv.toml" hl_lines="6 7 11 12"
+preview-features = ["proxy-index"]
+
 [[index]]
-# Keep this in sync with the exact Pyodide version installed
+name = "pyodide"
+# Keep the highlighted lines in sync with the exact Pyodide version installed
 url = "https://index.pyodide.org/{{ pyodide_py_version }}/"
+artifact-base-url = "https://cdn.jsdelivr.net/pyodide/v{{ pyodide_py_version }}/full/"
+
+[[proxy-index]]
+name = "mahoraga-pyodide"
+url = "{{ mahoraga_base_url }}/pyodide/v{{ pyodide_py_version }}/simple/"
+artifact-base-url = "{{ mahoraga_base_url }}/pyodide/v{{ pyodide_py_version }}/full/"
+proxy-for = "pyodide"
 
 [pip]
 index-strategy = "unsafe-best-match"
