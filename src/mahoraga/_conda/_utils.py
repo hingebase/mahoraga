@@ -19,12 +19,15 @@ __all__ = [
     "urls",
 ]
 
+import ast
 import functools
 import itertools
 import posixpath
 from typing import TYPE_CHECKING
 
+import anyio
 import fastapi
+import filelock
 import rattler.exceptions
 import rattler.networking
 import rattler.platform
@@ -93,12 +96,32 @@ async def load_matching_record(
                 channel_relations="disabled",
                 package_format_selection=package_format_selection,
             )
-        except rattler.exceptions.GatewayError:
-            pass
-        else:
-            for record in records:
-                if record.file_name == file_name:
-                    return record
+        except rattler.exceptions.GatewayError as e:
+            message = str(e)
+            expr = message.removeprefix(
+                "failed to persist temporary repodata.json file to ",
+            )
+            # https://github.com/python/cpython/pull/18939#pullrequestreview-378633200
+            if expr is message:
+                continue
+            json_file = anyio.Path(ast.literal_eval(expr))
+            async with filelock.AsyncFileLock(json_file.with_suffix(".lock")):
+                for p in json_file, json_file.with_suffix(".info.json"):
+                    await p.unlink(missing_ok=True)
+            try:
+                [records] = await gateway.query(
+                    channels,
+                    platforms,
+                    specs,
+                    recursive=False,
+                    channel_relations="disabled",
+                    package_format_selection=package_format_selection,
+                )
+            except rattler.exceptions.GatewayError:
+                continue
+        for record in records:
+            if record.file_name == file_name:
+                return record
     raise fastapi.HTTPException(404)
 
 
