@@ -174,7 +174,7 @@ you have run the configuration script [above][3] with uv >=0.12.24. If in doubt,
 you may rerun it at any time.
 Create a new virtual environment with Pyodide installed:
 ``` sh
-uv venv -p pyodide@3.13
+uv venv -p pyodide@{{ pyodide_python_version }}
 ```
 It's recommended to create a project-level `uv.toml` with the following
 settings so that `uv pip install` works as expected:

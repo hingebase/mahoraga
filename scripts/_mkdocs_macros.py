@@ -25,6 +25,7 @@ import time
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
 import anyio
+import packaging.version
 import pooch.typing  # pyright: ignore[reportMissingTypeStubs]
 import pooch_rattler
 import pydantic
@@ -190,10 +191,13 @@ async def _pyodide_lock(
     for line in stdout.decode("ascii").splitlines():
         k, v = line.split("==")
         variables[f"{k}_version".replace("-", "_")] = v.rstrip()
+    pyodide_version = variables["pyodide_py_version"]
+    major, minor = divmod(packaging.version.parse(pyodide_version).major, 100)
+    variables["pyodide_python_version"] = f"{major}.{minor}"
     return await loop.run_in_executor(
         None,
         downloader.retrieve,
-        "https://cdn.jsdelivr.net/pyodide/v{pyodide_py_version}/full/pyodide-lock.json".format_map(variables),
+        f"https://cdn.jsdelivr.net/pyodide/v{pyodide_version}/full/pyodide-lock.json",
     )
 
 
