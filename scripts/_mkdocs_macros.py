@@ -22,7 +22,7 @@ import pathlib
 import re
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import time
-from typing import TYPE_CHECKING, Any, ClassVar, override
+from typing import Any, ClassVar, override
 
 import anyio
 import packaging.version
@@ -34,9 +34,7 @@ import pygit2
 import pyodide_lock
 import rattler.networking
 import ziafont
-
-if TYPE_CHECKING:
-    from zensical.extensions.macros import MacroEnv
+lazy from zensical.extensions.macros import MacroEnv
 
 
 def define_env(env: MacroEnv) -> None:
@@ -48,7 +46,7 @@ def define_env(env: MacroEnv) -> None:
     )
     for asset in python_build_standalone.assets:
         name = asset.name
-        if name.startswith("cpython-3.14."):
+        if name.startswith("cpython-3.15."):
             python_version = name[8 : name.index("+")]
             break
     else:

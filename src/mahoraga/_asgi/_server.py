@@ -21,32 +21,25 @@ import io
 import logging
 import pathlib
 import sys
-from typing import TYPE_CHECKING, Protocol, cast, override
+from typing import Protocol, cast, override
+lazy from collections.abc import Callable
+lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
 
 import dask.system
 import fastapi.staticfiles
 import hishel._core._spec  # pyright: ignore[reportMissingTypeStubs]
 import rich.console
 import uvicorn.logging
+lazy import granian.constants
+lazy import granian.http
+lazy import granian.log
+lazy import granian.server.embed
+lazy import granian.utils.proxies
+lazy from starlette.types import ASGIApp
 
 from mahoraga import _conda, _core, _preload
 
 from . import _app
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
-
-    from starlette.types import ASGIApp
-
-try:
-    import granian.constants
-    import granian.http
-    import granian.log
-    import granian.server.embed
-    import granian.utils.proxies
-except ImportError:
-    granian = None
 
 
 def run() -> None:
@@ -164,12 +157,6 @@ class Config(_core.Config, toml_file="mahoraga.toml"):
                 factory=True,
             )
             server = UvicornServer(cfg)
-        elif not granian:
-            message = (
-                "server.implementation == 'granian' in mahoraga.toml, "
-                "but granian was not installed"
-            )
-            raise ValueError(message)
         else:
             class Filter(logging.Filter):
                 @override

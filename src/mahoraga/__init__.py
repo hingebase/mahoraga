@@ -18,12 +18,10 @@ __all__ = []
 
 import importlib.metadata
 import multiprocessing as mp
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import Any, Final, cast
+lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
 
 import dask.config
-
-if TYPE_CHECKING:
-    from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
 
 __version__: Final[str] = importlib.metadata.version("mahoraga")
 

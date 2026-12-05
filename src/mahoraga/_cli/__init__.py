@@ -14,7 +14,6 @@
 
 __all__ = ["main"]
 
-import argparse
 import contextlib
 import pathlib
 import sys
@@ -31,14 +30,9 @@ from mahoraga import __version__, _asgi, _core
 
 def main() -> None:
     """CLI entry."""
-    cli_settings_source = (
-        pydantic_settings.CliSettingsSource[argparse.ArgumentParser](_Main)
-    )
-    cli_settings_source.root_parser.suggest_on_error = True
     pydantic_settings.CliApp.run(
         _Main,
         cli_args=["--help"] if len(sys.argv) <= 1 else None,
-        cli_settings_source=cli_settings_source,
     )
 
 
@@ -80,7 +74,7 @@ class _Import(_core.Address):
 
     source: Annotated[
         pydantic_settings.CliPositionalArg[pydantic.FilePath],
-        pydantic.Field(description="An existing mahoraga.toml file"),
+        pydantic.Field(description="An existing `mahoraga.toml` file"),
         _core.predicate("input_value.name == 'mahoraga.toml'"),
     ]
     destination: Annotated[
@@ -108,7 +102,7 @@ class _Run(pydantic.BaseModel, validate_default=True):
     root: Annotated[
         pydantic.DirectoryPath,
         pydantic.Field(description="Root path of a directory containing "
-                                   "mahoraga.toml"),
+                                   "`mahoraga.toml`"),
         _core.predicate("(input_value / 'mahoraga.toml').is_file()"),
     ] = pathlib.Path()
 

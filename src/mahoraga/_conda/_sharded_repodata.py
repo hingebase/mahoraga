@@ -23,7 +23,7 @@ import logging
 import pathlib
 import posixpath
 import shutil
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 import anyio
 import fastapi.responses
@@ -31,13 +31,11 @@ import httpx2
 import msgpack
 import pooch.utils  # pyright: ignore[reportMissingTypeStubs]
 import rattler.platform
+lazy from distributed import Client, Future
 
 from mahoraga import _core
 
 from . import _models, _utils
-
-if TYPE_CHECKING:
-    from distributed import Client, Future
 
 router: fastapi.APIRouter = fastapi.APIRouter(route_class=_core.APIRoute)
 

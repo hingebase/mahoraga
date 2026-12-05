@@ -15,18 +15,16 @@
 __all__ = ["make_app"]
 
 import importlib.metadata
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import fastapi.middleware.cors
 import fastapi.openapi.docs
 import fastapi.responses
 import fastapi.templating
 import jinja2
+lazy from fastapi.staticfiles import StaticFiles
 
 from mahoraga import _conda, _core, _jsdelivr, _pypi, _python, _uv
-
-if TYPE_CHECKING:
-    from fastapi.staticfiles import StaticFiles
 
 URL_FOR = "{{ url_for('get_npm_file', package='swagger-ui-dist@5', path=%r) }}"
 

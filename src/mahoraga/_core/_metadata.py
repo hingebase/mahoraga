@@ -19,16 +19,14 @@ import functools
 import logging
 import os
 import pathlib
-from typing import TYPE_CHECKING, Literal, Self, override
+from typing import Literal, Self, override
 
 import pooch.typing  # pyright: ignore[reportMissingTypeStubs]
 import pooch_rattler
 import pydantic
+lazy from _typeshed import StrPath
 
 from mahoraga import _core
-
-if TYPE_CHECKING:
-    from _typeshed import StrPath
 
 
 class _ReleaseAsset(pydantic.BaseModel, extra="ignore", strict=True):

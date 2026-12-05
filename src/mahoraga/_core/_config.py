@@ -23,16 +23,9 @@ import os
 import pathlib
 import ssl
 import sys
-from collections.abc import Iterable, Sequence
-from typing import (
-    TYPE_CHECKING,
-    Annotated,
-    Literal,
-    Self,
-    cast,
-    no_type_check,
-    override,
-)
+from collections.abc import AsyncGenerator, Iterable, Iterator, Sequence
+from typing import Annotated, Literal, Self, cast, no_type_check, override
+lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
 
 import annotated_types as at
 import anysqlite
@@ -48,15 +41,10 @@ import pydantic_settings
 import rattler.networking
 import rattler.platform
 import uvicorn.config
+lazy from fastapi import FastAPI
+lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import __version__, _core
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Iterator
-    from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
-
-    from fastapi import FastAPI
-    from rattler.networking.fetch_repo_data import CacheAction
 
 if sys.platform == "win32":
     import winloop as uvloop  # pyright: ignore[reportMissingImports]

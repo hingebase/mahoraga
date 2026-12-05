@@ -27,14 +27,14 @@ import werkzeug.http
 
 from mahoraga import _core
 
-from . import _models  # ruff: ignore[typing-only-first-party-import]
+lazy from ._models import NormalizedName
 
 router: fastapi.APIRouter = fastapi.APIRouter(route_class=_core.APIRoute)
 
 
 @router.get("/{project}/")
 async def get_pypi_project(
-    project: _models.NormalizedName,
+    project: NormalizedName,
     accept: Annotated[
         str | None,
         fastapi.Header(

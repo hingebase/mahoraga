@@ -7,7 +7,7 @@ name = "mahoraga"
 version = "0.8.1"
 description = "Reverse proxy for Python mirrors"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15,<3.16"
 license = "Apache-2.0"
 keywords = ["conda", "pypi", "mirror"]
 classifiers = [
@@ -22,42 +22,42 @@ classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
     "Topic :: System :: Archiving :: Mirroring",
     "Typing :: Typed",
 ]
 dependencies = [
     "aiohttp >=3.13.0",
-    "cyares[aiohttp,anyio,idna] >=0.5.1",
+    "cyares[aiohttp,anyio,idna] >=0.11.0",
     "distributed >=2026.1.1",
-    "fastapi >=0.154.0",
-    "filelock >=3.24.0",
+    "fastapi >=0.162.3",
+    "filelock >=4.2.3",
     "hishel[fastapi,httpx2,requests] >=2.0.0",
-    "httptools >=0.7.1",
+    "httptools >=0.9.0",
     "httpx-aiohttp[httpx2] >=0.2.0",
     "jinja2 >=3.1.5",
-    "packaging >=26.0.0",
+    "packaging >=26.3.0",
     "pooch-rattler >=0.4.0",
     "py-rattler >=0.29.0",
-    "pydantic >=2.12.4",
+    "pydantic >=2.14.0",
     "pydantic-extra-types[semver] >=2.10.2",
-    "pydantic-settings >=2.7.0",
+    "pydantic-settings >=2.16.0",
     "pyodide-lock >=0.1.0",
     "rich >=14.2.0",
-    "uvicorn >=0.41.0",
+    "uvicorn >=0.55.0",
     "werkzeug >=2.3.7,<3.2.0",
 ]
 
 [project.optional-dependencies]
 granian = [
-    "granian >=2.7.0",
+    "granian >=2.8.6",
 ]
 typing = [
-    "granian >=2.7.0",
+    "granian >=2.8.6",
     "msgpack-types ==0.3.0",
-    "platformdirs >=4.10.1,<=4.14.5",
-    "tomlkit >=0.15.0",
+    "platformdirs >=4.11.0,<=4.14.5",
+    "tomlkit >=0.15.2",
     "types-requests >=2.32.4",
 ]
 
@@ -65,8 +65,8 @@ typing = [
 # Requirements for the scripts directory
 dev = [
     "pooch-rattler >=0.4.0",
-    "pydantic-settings >=2.7.0",
-    "pygit2 >=1.19.0",
+    "pydantic-settings >=2.16.0",
+    "pygit2 >=1.21.0",
     "pyodide-lock >=0.1.0",
     "zensical >=0.1.4",
     "ziafont >=0.11.0",

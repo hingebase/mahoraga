@@ -15,15 +15,12 @@
 __all__ = ["Config", "run"]
 
 import contextlib
-from typing import TYPE_CHECKING
 
 import filelock
+lazy from _typeshed import StrPath
 
 from . import _server
 from ._server import Config
-
-if TYPE_CHECKING:
-    from _typeshed import StrPath
 
 
 def run(root: StrPath) -> None:

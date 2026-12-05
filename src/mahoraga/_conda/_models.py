@@ -20,12 +20,10 @@ __all__ = [
     "ShardedRepodata",
 ]
 
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import Any, TypedDict
 
 import pydantic
-
-if TYPE_CHECKING:
-    from rattler.platform import SubdirLiteral
+lazy from rattler.platform import SubdirLiteral
 
 
 class ChannelRelations(TypedDict, total=False):

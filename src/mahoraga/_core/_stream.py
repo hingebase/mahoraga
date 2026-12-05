@@ -37,7 +37,9 @@ from collections.abc import (
     Iterable,
     Mapping,
 )
-from typing import TYPE_CHECKING, Any, TypedDict, Unpack, overload, override
+from typing import Any, TypedDict, Unpack, overload, override
+lazy from _hashlib import HASH
+lazy from types import TracebackType
 
 import anyio
 import fastapi.responses
@@ -45,14 +47,9 @@ import fastapi.routing
 import hishel.fastapi
 import httpx2
 import pooch.utils  # pyright: ignore[reportMissingTypeStubs]
+lazy from _typeshed import ReadableBuffer, StrPath
 
 from mahoraga import _core
-
-if TYPE_CHECKING:
-    from _hashlib import HASH
-    from types import TracebackType
-
-    from _typeshed import ReadableBuffer, StrPath
 
 hourly = [
     hishel.fastapi.cache(max_age=3600),

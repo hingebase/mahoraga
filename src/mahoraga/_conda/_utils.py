@@ -23,7 +23,7 @@ import ast
 import functools
 import itertools
 import posixpath
-from typing import TYPE_CHECKING
+lazy from collections.abc import Mapping, Sequence
 
 import anyio
 import fastapi
@@ -31,13 +31,9 @@ import filelock
 import rattler.exceptions
 import rattler.networking
 import rattler.platform
+lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import _core
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
-    from rattler.networking.fetch_repo_data import CacheAction
 
 
 async def fetch_repo_data(

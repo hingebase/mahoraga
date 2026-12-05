@@ -31,15 +31,10 @@ import inspect
 import logging
 import time
 import weakref
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    TypedDict,
-    Unpack,
-    cast,
-    overload,
-    override,
-)
+from typing import Any, TypedDict, Unpack, cast, overload, override
+lazy from collections.abc import AsyncGenerator, Awaitable
+lazy from ssl import SSLContext
+lazy from uuid import UUID
 
 import aiohttp.typedefs
 import anyio
@@ -50,20 +45,14 @@ import httpx_aiohttp.httpx2
 import pydantic_settings
 import yarl
 from httpx2._config import DEFAULT_LIMITS  # ruff: ignore[import-private-name]
+lazy from _typeshed import StrPath, Unused
+lazy from aiohttp.client import _RequestContextManager, _RequestOptions  # pyright: ignore[reportPrivateUsage]
+lazy from distributed import Client, Future
+lazy from httpx2._types import CertTypes
+lazy from pooch_rattler import Downloader
+lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import _core
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Awaitable
-    from ssl import SSLContext
-    from uuid import UUID
-
-    from _typeshed import StrPath, Unused
-    from aiohttp.client import _RequestContextManager, _RequestOptions  # pyright: ignore[reportPrivateUsage]
-    from distributed import Client, Future
-    from httpx2._types import CertTypes
-    from pooch_rattler import Downloader
-    from rattler.networking.fetch_repo_data import CacheAction
 
 _SUFFIXES = ("anaconda.org", "github.com", "prefix.dev", "pypi.org")
 
