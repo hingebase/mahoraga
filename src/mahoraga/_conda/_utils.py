@@ -19,19 +19,16 @@ __all__ = [
     "urls",
 ]
 
-import ast
-import functools
+import asyncio
 import itertools
 import posixpath
-lazy from collections.abc import Mapping, Sequence
+lazy from collections.abc import Callable, Coroutine, Mapping, Sequence
+lazy from typing import Any
 
-import anyio
 import fastapi
-import filelock
 import rattler.exceptions
 import rattler.networking
 import rattler.platform
-lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import _config, _core
 
@@ -74,50 +71,28 @@ async def load_matching_record(
     spec: str,
     file_name: str,
 ) -> rattler.RepoDataRecord:
-    channels = _channels(channel, label)
-    platforms = [rattler.Subdir(platform)]
+    ctx = _core.context.get()
     specs = [rattler.MatchSpec(spec, strict=True)]
     if file_name.endswith(".conda"):
         package_format_selection = rattler.PackageFormatSelection.ONLY_CONDA
     else:
         package_format_selection = rattler.PackageFormatSelection.ONLY_TAR_BZ2
-    for cache_action in "force-cache-only", "cache-or-fetch":
-        gateway = _gateway(cache_action)
-        try:
-            [records] = await gateway.query(
-                channels,
-                platforms,
-                specs,
-                recursive=False,
-                channel_relations="disabled",
-                package_format_selection=package_format_selection,
-            )
-        except rattler.exceptions.GatewayError as e:
-            message = str(e)
-            expr = message.removeprefix(
-                "failed to persist temporary repodata.json file to ",
-            )
-            # https://github.com/python/cpython/pull/18939#pullrequestreview-378633200
-            if expr is message:
-                continue
-            json_file = anyio.Path(ast.literal_eval(expr))
-            async with filelock.AsyncFileLock(json_file.with_suffix(".lock")):
-                for p in json_file, json_file.with_suffix(".info.json"):
-                    await p.unlink(missing_ok=True)
-            try:
-                [records] = await gateway.query(
-                    channels,
-                    platforms,
-                    specs,
-                    recursive=False,
-                    channel_relations="disabled",
-                    package_format_selection=package_format_selection,
-                )
-            except rattler.exceptions.GatewayError:
-                continue
-        for record in records:
-            if record.file_name == file_name:
-                return record
+    for record in await _load_records(
+        _channels(channel, label, ctx["config"]),
+        [rattler.Subdir(platform)],
+        ctx["gateway_offline"],
+        ctx["gateway_online"],
+        lambda gateway, channels, platforms: gateway.query(
+            channels,
+            platforms,
+            specs,
+            recursive=False,
+            channel_relations="disabled",
+            package_format_selection=package_format_selection,
+        ),
+    ):
+        if record.file_name == file_name:
+            return record
     raise fastapi.HTTPException(404)
 
 
@@ -175,11 +150,8 @@ def urls(
 def _channels(
     channel: str,
     label: str | None,
-    cfg: _config.TOMLConfig | None = None,
+    cfg: _config.TOMLConfig,
 ) -> list[rattler.Channel]:
-    if not cfg:
-        ctx = _core.context.get()
-        cfg = ctx["config"]
     try:
         url = cfg.upstream.conda.channel_alias[channel]
     except KeyError:
@@ -192,12 +164,6 @@ def _channels(
     return [rattler.Channel(channel, channel_configuration)]
 
 
-@functools.lru_cache(maxsize=2)
-def _gateway(cache_action: CacheAction) -> rattler.Gateway:
-    ctx = _core.context.get()
-    return ctx["config"].rattler_gateway(cache_action)
-
-
 def _getitem[T](mapping: Mapping[str, str | list[T]], key: str) -> Sequence[T]:
     seen = {key}
     value = mapping.get(key, ())
@@ -207,6 +173,45 @@ def _getitem[T](mapping: Mapping[str, str | list[T]], key: str) -> Sequence[T]:
         seen.add(value)
         value = mapping.get(value, ())
     return value
+
+
+async def _load_records(
+    channels: Sequence[rattler.Channel],
+    platforms: Sequence[rattler.Subdir],
+    gateway_offline: rattler.Gateway,
+    gateway_online: rattler.Gateway,
+    query: Callable[
+        [rattler.Gateway, Sequence[rattler.Channel], Sequence[rattler.Subdir]],
+        Coroutine[Any, Any, list[list[rattler.RepoDataRecord]]],
+    ],
+) -> Sequence[rattler.RepoDataRecord]:
+    message = "failed to persist temporary repodata.json file to "
+    try:
+        [records] = await query(gateway_offline, channels, platforms)
+    except rattler.exceptions.GatewayError:
+        pass
+    else:
+        return records
+    try:
+        [records] = await query(gateway_online, channels, platforms)
+    except rattler.exceptions.GatewayError as e:
+        if not str(e).startswith(message):
+            return ()
+    else:
+        return records
+    await asyncio.to_thread(
+        gateway_offline.clear_repodata_cache,
+        channels[0],
+        platforms,
+        clear_disk=True,
+    )
+    try:
+        [records] = await query(gateway_online, channels, platforms)
+    except rattler.exceptions.GatewayError as e:
+        if str(e).startswith(message):
+            raise
+        return ()
+    return records
 
 
 _fetch_options = rattler.networking.FetchRepoDataOptions(

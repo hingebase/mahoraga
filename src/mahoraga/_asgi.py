@@ -252,6 +252,8 @@ class Config(_config.TOMLConfig):
                 "dask_client": dask_client,
                 "downloader": pooch_rattler.Downloader(),
                 "futures": set(),
+                "gateway_offline": self.rattler_gateway("force-cache-only"),
+                "gateway_online": self.rattler_gateway("cache-or-fetch"),
                 "httpx_client": httpx_client,
                 "locks": _core.WeakValueDictionary(),
                 "statistics": _core.Statistics(

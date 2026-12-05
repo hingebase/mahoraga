@@ -50,6 +50,7 @@ lazy from aiohttp.client import _RequestContextManager, _RequestOptions  # pyrig
 lazy from distributed import Client, Future
 lazy from httpx2._types import CertTypes
 lazy from pooch_rattler import Downloader
+lazy from rattler import Gateway
 lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import _core
@@ -348,6 +349,8 @@ class Context(TypedDict):
     dask_client: Client
     downloader: Downloader
     futures: set[asyncio.Future[Any] | Future[Any]]
+    gateway_offline: Gateway
+    gateway_online: Gateway
     httpx_client: AsyncClient
     locks: WeakValueDictionary
     statistics: Statistics
