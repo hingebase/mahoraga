@@ -77,19 +77,19 @@ class _Conda(pydantic.BaseModel):
         "auto": _adapter.validate_python([
             "https://mirror.nju.edu.cn/anaconda/cloud/",
             "https://mirrors.hit.edu.cn/anaconda/cloud/",
-            "https://mirrors.lzu.edu.cn/anaconda/cloud/",
             "https://mirrors.pku.edu.cn/anaconda/cloud/",
             "https://mirrors.sustech.edu.cn/anaconda/cloud/",
             "https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/",
+            "https://mirrors.zju.edu.cn/anaconda/cloud/",
         ]),
         "biobakery": "auto",
         "bioconda": _adapter.validate_python([
             "https://mirror.nju.edu.cn/anaconda/cloud/",
             "https://mirrors.hit.edu.cn/anaconda/cloud/",
-            "https://mirrors.lzu.edu.cn/anaconda/cloud/",
             "https://mirrors.pku.edu.cn/anaconda/cloud/",
             "https://mirrors.sustech.edu.cn/anaconda/cloud/",
             "https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/",
+            "https://mirrors.zju.edu.cn/anaconda/cloud/",
             "https://prefix.dev/",
         ]),
         "c4aarch64": "auto",
@@ -135,11 +135,7 @@ class _Conda(pydantic.BaseModel):
         "stackless": "auto",
         "ursky": "auto",
     }
-    channel_alias: dict[str, _HttpUrl] = pydantic.TypeAdapter(
-        dict[str, _HttpUrl],
-    ).validate_python({
-        "emscripten-forge-4x": "https://prefix.dev/",
-    })
+    channel_alias: dict[str, _HttpUrl] = {}
 
 
 class _PyPI(pydantic.BaseModel):
@@ -150,6 +146,7 @@ class _PyPI(pydantic.BaseModel):
         "https://mirrors.huaweicloud.com/repository/pypi/",
         "https://mirrors.pku.edu.cn/pypi/web/",
         "https://mirrors.sustech.edu.cn/pypi/web/",
+        "https://mirrors.zju.edu.cn/pypi/web/",
     ])
     json_: Annotated[list[_HttpUrl], pydantic.Field(alias="json")] = (
         _adapter.validate_python([
@@ -200,6 +197,7 @@ class _Uv(pydantic.BaseModel):
         "https://mirror.nyist.edu.cn/github-release/astral-sh/uv/LatestRelease/",
         "https://mirrors.ha.edu.cn/github-release/astral-sh/uv/LatestRelease/",
         "https://mirrors.ustc.edu.cn/github-release/astral-sh/uv/LatestRelease/",
+        "https://mirrors.zju.edu.cn/github-release/astral-sh/uv/LatestRelease/",
         "https://github.com/astral-sh/uv/releases/latest/download/",
     ])
     tag: list[_HttpUrl] = _adapter.validate_python([
@@ -207,6 +205,7 @@ class _Uv(pydantic.BaseModel):
         "https://mirrors.ha.edu.cn/github-release/astral-sh/uv/",
         "https://mirrors.sdu.edu.cn/github-release/astral-sh_uv/",
         "https://mirrors.ustc.edu.cn/github-release/astral-sh/uv/",
+        "https://mirrors.zju.edu.cn/github-release/astral-sh/uv/",
         "https://github.com/astral-sh/uv/releases/download/",
         "https://releases.astral.sh/github/uv/releases/download/",
     ])
@@ -237,6 +236,7 @@ class _Upstream(pydantic.BaseModel):
         "https://mirrors.huaweicloud.com/python/{version}/{name}",
         "https://mirrors.tuna.tsinghua.edu.cn/python/{version}/{name}",
         "https://mirrors.ustc.edu.cn/python/{version}/{name}",
+        "https://mirrors.zju.edu.cn/python/{version}/{name}",
         "https://www.python.org/ftp/python/{version}/{name}",
     ])
     python_build_standalone: list[_HttpUrl] = _adapter.validate_python([
@@ -244,6 +244,7 @@ class _Upstream(pydantic.BaseModel):
         "https://mirrors.lzu.edu.cn/github-release/astral-sh/python-build-standalone/",
         "https://cdn.npmmirror.com/binaries/python-build-standalone/",
         "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/",
+        "https://mirrors.zju.edu.cn/github-release/astral-sh/python-build-standalone/",
         "https://github.com/astral-sh/python-build-standalone/releases/download/",
         "https://releases.astral.sh/github/python-build-standalone/releases/download/",
     ])
