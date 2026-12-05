@@ -14,7 +14,7 @@
 
 # /// script
 # dependencies = ["py-rattler >=0.28.0"]
-# requires-python = ">=3.14"
+# requires-python = ">=3.15"
 # ///
 
 """Install Pixi.

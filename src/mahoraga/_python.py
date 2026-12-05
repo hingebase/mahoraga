@@ -29,7 +29,7 @@ from typing import Annotated
 
 import fastapi.responses
 import packaging.version
-import pydantic_extra_types.semantic_version  # ruff: ignore[typing-only-third-party-import]
+lazy from pydantic_extra_types.semantic_version import SemanticVersion
 
 from . import _core
 
@@ -59,7 +59,7 @@ async def get_python_install_manager_for_windows(
 
 @router.get("/python/{version}/{name}")
 async def get_embedded_python(
-    version: pydantic_extra_types.semantic_version.SemanticVersion,
+    version: SemanticVersion,
     name: str,
 ) -> fastapi.Response:
     if (

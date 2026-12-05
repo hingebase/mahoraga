@@ -12,7 +12,6 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
-import argparse
 import os
 import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
@@ -24,14 +23,9 @@ import pydantic_settings
 
 
 def main() -> None:
-    cli_settings_source = (
-        pydantic_settings.CliSettingsSource[argparse.ArgumentParser](_Main)
-    )
-    cli_settings_source.root_parser.suggest_on_error = True
     pydantic_settings.CliApp.run(
         _Main,
         cli_args=["--help"] if len(sys.argv) <= 1 else None,
-        cli_settings_source=cli_settings_source,
     )
 
 

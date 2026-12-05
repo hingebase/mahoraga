@@ -14,11 +14,11 @@
 
 # /// script
 # dependencies = [
-#     "packaging >=26.0.0",
-#     "platformdirs >=4.10.1,<=4.14.5",
-#     "tomlkit >=0.15.0,<0.16.0",
+#     "packaging >=26.3.0",
+#     "platformdirs >=4.11.0,<=4.14.5",
+#     "tomlkit >=0.15.2,<0.16.0",
 # ]
-# requires-python = ">=3.14"
+# requires-python = ">=3.15,<3.16"
 # ///
 
 """Configure uv, Pixi and other rattler-based tools.
@@ -31,15 +31,13 @@ import os
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
+lazy from collections.abc import MutableMapping
 
 import packaging.version
 import tomlkit.items
 from platformdirs import user_config_path
 from platformdirs.windows import _KNOWN_FOLDER_GUIDS, get_win_folder_via_ctypes  # pyright: ignore[reportPrivateUsage]  # ruff: ignore[import-private-name]
-
-if TYPE_CHECKING:
-    from collections.abc import MutableMapping
 
 _KNOWN_FOLDER_GUIDS["CSIDL_PROFILE"] = "{5E6C858F-0E22-4760-9AFE-EA3317B67173}"
 

@@ -23,7 +23,7 @@ import logging
 import pathlib
 import posixpath
 import shutil
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 import anyio
 import fastapi.responses
@@ -31,13 +31,12 @@ import httpx2
 import msgpack
 import pooch.utils  # pyright: ignore[reportMissingTypeStubs]
 import rattler.platform
+lazy from distributed import Client, Future
 
 from mahoraga import _core
+lazy from mahoraga._asgi import Config
 
 from . import _models, _utils
-
-if TYPE_CHECKING:
-    from distributed import Client, Future
 
 router: fastapi.APIRouter = fastapi.APIRouter(route_class=_core.APIRoute)
 
@@ -111,7 +110,7 @@ async def get_individual_shard_with_label(
 
 def split_repo(
     loop: asyncio.AbstractEventLoop,
-    cfg: _core.Config,
+    cfg: Config,
     client: Client,
     futures: set[asyncio.Future[Any] | Future[Any]],
 ) -> None:
@@ -263,7 +262,7 @@ def _sha256(
 
 
 def _split_repo(
-    cfg: _core.Config,
+    cfg: Config,
     channel: str,
     platform: rattler.platform.SubdirLiteral,
     channel_relations: _models.ChannelRelations,
@@ -296,7 +295,7 @@ def _split_repo(
 
 
 def _worker(
-    cfg: _core.Config,
+    cfg: Config,
     channel: str,
     platform: rattler.platform.SubdirLiteral,
     channel_relations: _models.ChannelRelations,

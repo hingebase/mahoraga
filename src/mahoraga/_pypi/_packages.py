@@ -21,7 +21,8 @@ import http
 import mimetypes
 import pathlib
 import posixpath
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
+lazy from collections.abc import AsyncIterator
 
 import fastapi.responses
 import httpx2
@@ -30,9 +31,6 @@ import packaging.utils
 from mahoraga import _core
 
 from . import _models
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
 
 router: fastapi.APIRouter = fastapi.APIRouter(route_class=_core.APIRoute)
 

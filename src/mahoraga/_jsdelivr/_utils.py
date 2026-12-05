@@ -28,16 +28,14 @@ import pathlib
 import posixpath
 import shutil
 import tarfile
-from typing import TYPE_CHECKING, Literal
+lazy from contextlib import AsyncExitStack
+lazy from typing import Literal
 
 import fastapi.responses
 
 from mahoraga import _core, _jsdelivr
 
-if TYPE_CHECKING:
-    from contextlib import AsyncExitStack
-
-PyodideGitHubReleasePackage = Literal[
+type PyodideGitHubReleasePackage = Literal[
     "pyodide",
     "pyodide-core",
     "xbuildenv",

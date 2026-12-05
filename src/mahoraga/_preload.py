@@ -20,7 +20,8 @@ import inspect
 import logging.handlers
 import pathlib
 import warnings
-from typing import TYPE_CHECKING, Any, cast, override
+from typing import Any, cast, override
+lazy from io import TextIOWrapper
 
 import click
 import hishel
@@ -28,14 +29,10 @@ import pooch.utils  # pyright: ignore[reportMissingTypeStubs]
 import pydantic
 import tornado.web
 import uvicorn.config
+lazy from distributed import Worker
+lazy from tornado.routing import _RuleList  # pyright: ignore[reportPrivateUsage]
 
 from . import _core
-
-if TYPE_CHECKING:
-    from io import TextIOWrapper
-
-    from distributed import Worker
-    from tornado.routing import _RuleList  # pyright: ignore[reportPrivateUsage]
 
 
 # https://github.com/dask/distributed/issues/8136

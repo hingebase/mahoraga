@@ -23,7 +23,7 @@ import ast
 import functools
 import itertools
 import posixpath
-from typing import TYPE_CHECKING
+lazy from collections.abc import Mapping, Sequence
 
 import anyio
 import fastapi
@@ -31,19 +31,15 @@ import filelock
 import rattler.exceptions
 import rattler.networking
 import rattler.platform
+lazy from rattler.networking.fetch_repo_data import CacheAction
 
-from mahoraga import _core
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
-    from rattler.networking.fetch_repo_data import CacheAction
+from mahoraga import _config, _core
 
 
 async def fetch_repo_data(
     channel: str,
     platform: rattler.platform.SubdirLiteral,
-    cfg: _core.Config | None = None,
+    cfg: _config.TOMLConfig | None = None,
     *,
     label: str | None = None,
 ) -> rattler.SparseRepoData:
@@ -58,7 +54,7 @@ async def fetch_repo_data(
             platforms=platforms,
             cache_path="repodata-cache",
             callback=None,
-            client=cfg.server.rattler_client(),
+            client=cfg.rattler_client,
         )
     except rattler.exceptions.FetchRepoDataError:
         [repodata] = await rattler.fetch_repo_data(
@@ -125,7 +121,7 @@ async def load_matching_record(
     raise fastapi.HTTPException(404)
 
 
-def prefix(channel: str, cfg: _core.Config | None = None) -> str:
+def prefix(channel: str, cfg: _config.TOMLConfig | None = None) -> str:
     if not cfg:
         ctx = _core.context.get()
         cfg = ctx["config"]
@@ -179,7 +175,7 @@ def urls(
 def _channels(
     channel: str,
     label: str | None,
-    cfg: _core.Config | None = None,
+    cfg: _config.TOMLConfig | None = None,
 ) -> list[rattler.Channel]:
     if not cfg:
         ctx = _core.context.get()
