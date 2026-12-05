@@ -34,6 +34,7 @@ import rattler.platform
 lazy from distributed import Client, Future
 
 from mahoraga import _core
+lazy from mahoraga._asgi import Config
 
 from . import _models, _utils
 
@@ -109,7 +110,7 @@ async def get_individual_shard_with_label(
 
 def split_repo(
     loop: asyncio.AbstractEventLoop,
-    cfg: _core.Config,
+    cfg: Config,
     client: Client,
     futures: set[asyncio.Future[Any] | Future[Any]],
 ) -> None:
@@ -261,7 +262,7 @@ def _sha256(
 
 
 def _split_repo(
-    cfg: _core.Config,
+    cfg: Config,
     channel: str,
     platform: rattler.platform.SubdirLiteral,
     channel_relations: _models.ChannelRelations,
@@ -294,7 +295,7 @@ def _split_repo(
 
 
 def _worker(
-    cfg: _core.Config,
+    cfg: Config,
     channel: str,
     platform: rattler.platform.SubdirLiteral,
     channel_relations: _models.ChannelRelations,

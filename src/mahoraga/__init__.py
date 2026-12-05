@@ -15,29 +15,3 @@
 """There is no public Python API, please use the CLI instead."""
 
 __all__ = []
-
-import importlib.metadata
-import multiprocessing as mp
-from typing import Any, Final, cast
-lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
-
-import dask.config
-
-__version__: Final[str] = importlib.metadata.version("mahoraga")
-
-if mp.parent_process() is None:
-    def _disable_dask_distributed_logging_config() -> None:
-        log_config: _DictConfigArgs = {
-            "version": 1,
-            "disable_existing_loggers": False,
-        }
-        match cfg := cast("dict[str, Any]", dask.config.config):
-            case {
-                "distributed": {"logging-file-config": _, **ori} | {**ori},
-            }:
-                ori["logging"] = log_config
-                cfg["distributed"] = ori
-            case _:
-                cfg["distributed"] = {"logging": log_config}
-
-    _disable_dask_distributed_logging_config()

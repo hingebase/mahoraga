@@ -53,6 +53,7 @@ lazy from pooch_rattler import Downloader
 lazy from rattler.networking.fetch_repo_data import CacheAction
 
 from mahoraga import _core
+lazy from mahoraga._asgi import Config
 
 _SUFFIXES = ("anaconda.org", "github.com", "prefix.dev", "pypi.org")
 
@@ -343,7 +344,7 @@ class _AsyncCacheTransport(hishel.httpx2.AsyncCacheTransport):
 
 
 class Context(TypedDict):
-    config: _core.Config
+    config: Config
     dask_client: Client
     downloader: Downloader
     futures: set[asyncio.Future[Any] | Future[Any]]

@@ -15,17 +15,22 @@
 __all__ = ["main"]
 
 import contextlib
+import importlib.metadata
 import pathlib
 import sys
 import urllib.parse
-from typing import Annotated
+from typing import Annotated, Any, cast
+lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
 
-import click
-import jinja2
 import pydantic
+import pydantic_core
 import pydantic_settings
+lazy import click
+lazy import dask.config
+lazy import jinja2
 
-from mahoraga import __version__, _asgi, _core
+from mahoraga import _config
+lazy from mahoraga import _asgi
 
 
 def main() -> None:
@@ -36,7 +41,37 @@ def main() -> None:
     )
 
 
-class _New(_core.Server, alias_generator=None):
+def _locate_source_directory(value: pathlib.Path) -> pathlib.Path:
+    if value.is_dir():
+        if not (value / "mahoraga.toml").is_file():
+            error_type = "path_not_file"
+            message = "No 'mahoraga.toml' in the directory"
+            raise pydantic_core.PydanticCustomError(error_type, message)
+        return value
+    if value.name != "mahoraga.toml":
+        message = "file name is not 'mahoraga.toml'"
+        raise ValueError(message)
+    return value.parent
+
+
+# https://github.com/pydantic/pydantic-settings/blob/v2.16.0/pydantic_settings/sources/providers/cli.py#L1617-L1618
+type Path = pydantic.DirectoryPath | pydantic.FilePath
+_SourceDirectory = Annotated[
+    Path,
+    pydantic.AfterValidator(_locate_source_directory),
+    pydantic.Field(
+        description=(
+            "Path to an existing `mahoraga.toml` file or its parent directory"
+        ),
+    ),
+]
+_TargetDirectory = Annotated[
+    pydantic_settings.CliPositionalArg[pydantic.NewPath],
+    pydantic.Field(description="Path to the new directory to be created"),
+]
+
+
+class _New(_config.Server, alias_generator=None):
     """Create a new directory structure for Mahoraga.
 
     The default configuration may not be suitable for you. A small
@@ -47,18 +82,15 @@ class _New(_core.Server, alias_generator=None):
     `mahoraga import -h`.
     """
 
-    root: Annotated[
-        pydantic_settings.CliPositionalArg[pydantic.NewPath],
-        pydantic.Field(description="Root path of the new directory"),
-    ]
+    root: _TargetDirectory
 
     def cli_cmd(self) -> None:
-        cfg = _core.Config(server=self)
+        cfg = _config.InMemoryConfig(server=self)
         cfg_file = _setup(cfg, self.root)
         click.echo(f"Done. Please edit {cfg_file} before starting the server.")
 
 
-class _Import(_core.Address):
+class _Import(_config.Address):
     """Create a new directory structure from existing configuration.
 
     Mahoraga directory structure is not relocatable. Use this command to
@@ -72,19 +104,12 @@ class _Import(_core.Address):
     your data by hand.
     """
 
-    source: Annotated[
-        pydantic_settings.CliPositionalArg[pydantic.FilePath],
-        pydantic.Field(description="An existing `mahoraga.toml` file"),
-        _core.predicate("input_value.name == 'mahoraga.toml'"),
-    ]
-    destination: Annotated[
-        pydantic_settings.CliPositionalArg[pydantic.NewPath],
-        pydantic.Field(description="Root path of the new directory"),
-    ]
+    source: pydantic_settings.CliPositionalArg[_SourceDirectory]
+    destination: _TargetDirectory
 
     def cli_cmd(self) -> None:
-        with contextlib.chdir(self.source.parent):
-            cfg = _asgi.Config()
+        with contextlib.chdir(self.source):
+            cfg = _config.TOMLConfig()
         cfg.server.host = self.host
         cfg.server.port = self.port
         cfg_file = _setup(cfg, self.destination)
@@ -99,15 +124,23 @@ class _Run(pydantic.BaseModel, validate_default=True):
     `mahoraga.toml` won't take effect until a restart.
     """
 
-    root: Annotated[
-        pydantic.DirectoryPath,
-        pydantic.Field(description="Root path of a directory containing "
-                                   "`mahoraga.toml`"),
-        _core.predicate("(input_value / 'mahoraga.toml').is_file()"),
-    ] = pathlib.Path()
+    root: _SourceDirectory = pathlib.Path()
 
     def cli_cmd(self) -> None:
-        _asgi.run(self.root)
+        log_config: _DictConfigArgs = {
+            "version": 1,
+            "disable_existing_loggers": False,
+        }
+        with contextlib.chdir(self.root):
+            match cfg := cast("dict[str, Any]", dask.config.config):
+                case {
+                    "distributed": {"logging-file-config": _, **ori} | {**ori},
+                }:
+                    ori["logging"] = log_config
+                    cfg["distributed"] = ori
+                case _:
+                    cfg["distributed"] = {"logging": log_config}
+            _asgi.run()
 
 
 class _Version(pydantic.BaseModel):
@@ -115,14 +148,15 @@ class _Version(pydantic.BaseModel):
 
     def cli_cmd(self) -> None:
         del self
-        click.echo(f"Mahoraga v{__version__}")
+        version = importlib.metadata.version("mahoraga")
+        click.echo(f"Mahoraga v{version}")
 
 
 def _prog_name(arg0: str) -> str | None:
     return None if arg0.endswith("__main__.py") else arg0
 
 
-def _setup(cfg: _core.Config, root: pathlib.Path) -> pathlib.Path:
+def _setup(cfg: _config.InMemoryConfig, root: pathlib.Path) -> pathlib.Path:
     root.mkdir(parents=True)
     root = root.resolve(strict=True)
     for subdir in "channels", "log", "nginx", "repodata-cache":

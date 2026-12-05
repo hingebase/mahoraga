@@ -14,14 +14,11 @@
 
 __all__ = [
     "APIRoute",
-    "Address",
     "AsyncClient",
-    "Config",
     "Context",
     "GitHubRelease",
     "NPMBase",
     "Response",
-    "Server",
     "Statistics",
     "StreamingResponse",
     "WeakValueDictionary",
@@ -33,7 +30,6 @@ __all__ = [
     "hourly",
     "immutable",
     "load_balance",
-    "predicate",
     "schedule_exit",
     "stream",
     "unreachable",
@@ -42,7 +38,6 @@ __all__ = [
 import contextvars
 from typing import NoReturn
 
-from ._config import Address, Config, Server, predicate
 from ._context import (
     AsyncClient,
     Context,

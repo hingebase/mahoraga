@@ -12,20 +12,7 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
-__all__ = ["Config", "run"]
+__all__ = ["Address", "InMemoryConfig", "Server", "TOMLConfig"]
 
-import contextlib
-
-import filelock
-lazy from _typeshed import StrPath
-
-from . import _server
-from ._server import Config
-
-
-def run(root: StrPath) -> None:
-    with (
-        contextlib.chdir(root),
-        filelock.FileLock("mahoraga.lock", timeout=0, thread_local=False),
-    ):
-        _server.run()
+from ._server import Address, Server
+lazy from ._app import InMemoryConfig, TOMLConfig

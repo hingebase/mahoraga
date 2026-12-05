@@ -12,120 +12,22 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
-__all__ = ["Address", "Config", "Server", "predicate"]
+__all__ = ["InMemoryConfig", "TOMLConfig"]
 
-import asyncio
-import contextlib
 import functools
 import ipaddress
 import itertools
-import os
 import pathlib
-import ssl
-import sys
-from collections.abc import AsyncGenerator, Iterable, Iterator, Sequence
-from typing import Annotated, Literal, Self, cast, no_type_check, override
-lazy from logging.config import _DictConfigArgs  # pyright: ignore[reportPrivateUsage]
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Annotated, Literal, Self, override
 
 import annotated_types as at
-import anysqlite
-import certifi
-import dask.config
-import dask.system
-import distributed
-import hishel
-import httpx2
-import pooch_rattler
 import pydantic
 import pydantic_settings
-import rattler.networking
+import rattler.networking.fetch_repo_data
 import rattler.platform
-import uvicorn.config
-lazy from fastapi import FastAPI
-lazy from rattler.networking.fetch_repo_data import CacheAction
 
-from mahoraga import __version__, _core
-
-if sys.platform == "win32":
-    import winloop as uvloop  # pyright: ignore[reportMissingImports]
-else:
-    import uvloop  # pyright: ignore[reportMissingImports]
-
-_DASK_DASHBOARD = 8787
-
-
-def predicate(func: str) -> at.Predicate:
-    def wrapper(input_value: object, /) -> bool:
-        return eval(func, {"input_value": input_value})  # ruff: ignore[suspicious-eval-usage]
-    wrapper.__qualname__ = func
-    return at.Predicate(wrapper)
-
-
-_model_config: pydantic.ConfigDict = {
-    "alias_generator": lambda x: x.replace("_", "-"),
-}
-
-
-class Address(pydantic.BaseModel):
-    host: Annotated[
-        ipaddress.IPv4Address,
-        pydantic.Field(description="The host to serve on"),
-        predicate("not (input_value.is_multicast or input_value.is_reserved)"),
-    ] = ipaddress.IPv4Address("127.0.0.1")
-    port: Annotated[
-        pydantic.PositiveInt,
-        pydantic.Field(description="The TCP port to serve on"),
-        at.Le(65535),
-    ] = 3450
-
-    @pydantic.field_validator("port")
-    @classmethod
-    def conflict(cls, port: int) -> int:
-        if port == _DASK_DASHBOARD:
-            message = "TCP port 8787 is occupied by Dask dashboard"
-            raise ValueError(message)
-        return port
-
-
-class Server(Address, **_model_config):
-    implementation: Annotated[
-        Literal["granian", "uvicorn"],
-        pydantic.Field(description="ASGI server implementation"),
-    ] = "uvicorn"
-    limit_concurrency: Annotated[
-        int,
-        pydantic.Field(description="Maximum number of simultaneous connections"
-                                   " to allow"),
-        at.Ge(2),
-    ] = 512
-    backlog: Annotated[
-        int,
-        pydantic.Field(description="Maximum number of pending connections to "
-                                   "allow"),
-        at.Ge(128),
-    ] = 511
-    keep_alive: Annotated[
-        pydantic.PositiveInt,
-        pydantic.Field(description="Time in seconds to wait before closing "
-                                   "idle connections"),
-    ] = 5
-    timeout_graceful_shutdown: Annotated[
-        pydantic.NonNegativeInt,
-        pydantic.Field(description="Time in seconds to wait before graceful "
-                                   "shutdown"),
-    ] = 0
-
-    def is_granian(self) -> bool:
-        return self.implementation == "granian"
-
-    def is_uvicorn(self) -> bool:
-        return self.implementation == "uvicorn"
-
-    def rattler_client(self) -> rattler.Client:
-        return _rattler_client(self.host, self.port)
-
-    def workers_kill_timeout(self) -> int | None:
-        return self.timeout_graceful_shutdown or None
+from mahoraga import _config
 
 
 class _HttpUrl(pydantic.AnyUrl):
@@ -140,11 +42,12 @@ class _Log(pydantic.BaseModel):
     level: Literal["debug", "info", "warning", "error", "critical"] = "info"
     access: bool = True
 
-    def levelno(self) -> int:
-        return uvicorn.config.LOG_LEVELS[self.level]
 
+class _CORS(pydantic.BaseModel):
+    model_config = pydantic.ConfigDict(
+        alias_generator=lambda x: x.replace("_", "-"),
+    )
 
-class _CORS(pydantic.BaseModel, **_model_config):
     allow_origins: list[str] = []
     allow_methods: list[str] = ["GET"]
     allow_headers: list[str] = []
@@ -157,7 +60,11 @@ class _CORS(pydantic.BaseModel, **_model_config):
 _adapter = pydantic.TypeAdapter(list[_HttpUrl])
 
 
-class _Conda(pydantic.BaseModel, **_model_config):
+class _Conda(pydantic.BaseModel):
+    model_config = pydantic.ConfigDict(
+        alias_generator=lambda x: x.replace("_", "-"),
+    )
+
     default: list[_HttpUrl] = _adapter.validate_python([
         "https://conda.anaconda.org/",
     ])
@@ -287,16 +194,6 @@ class _Timeout(pydantic.BaseModel):
     pool: Annotated[pydantic.PositiveInt, at.Le(30)] = 15
     read: Annotated[int, at.Ge(30), at.Le(300)] = 30
 
-    def to_httpx(self) -> httpx2.Timeout:
-        return httpx2.Timeout(
-            connect=self.connect,
-            pool=self.pool,
-            read=self.read,
-            # Disable the write timeout since there would be no
-            # equivalent in #73
-            write=None,
-        )
-
 
 class _Uv(pydantic.BaseModel):
     latest: list[_HttpUrl] = _adapter.validate_python([
@@ -315,7 +212,11 @@ class _Uv(pydantic.BaseModel):
     ])
 
 
-class _Upstream(pydantic.BaseModel, **_model_config):
+class _Upstream(pydantic.BaseModel):
+    model_config = pydantic.ConfigDict(
+        alias_generator=lambda x: x.replace("_", "-"),
+    )
+
     conda: _Conda = _Conda()
     pyodide: list[_HttpUrl] = _adapter.validate_python([
         "https://cdn.jsdelivr.net/",
@@ -370,109 +271,20 @@ class _Upstream(pydantic.BaseModel, **_model_config):
         return backup
 
 
-class Config(pydantic_settings.BaseSettings, **_model_config):
-    server: Server = Server()
+class InMemoryConfig(pydantic_settings.BaseSettings):
+    model_config = pydantic_settings.SettingsConfigDict(
+        alias_generator=lambda x: x.replace("_", "-"),
+    )
+
+    server: _config.Server = _config.Server()
     log: _Log = _Log()
     shard: dict[str, _Shard] = {}
     cors: _CORS = _CORS()
     upstream: _Upstream = _Upstream()
     eager_task_execution: bool = False
 
-    @contextlib.asynccontextmanager
-    async def lifespan(self, _: FastAPI) -> AsyncGenerator[_core.Context]:
-        # Discard all Dask environment variables which have been read
-        # into the global config
-        for name in [name for name in os.environ if name.startswith("DASK_")]:
-            del os.environ[name]
-
-        # Configure subprocess logging before importing `distributed`
-        log_config: _DictConfigArgs = {
-            "version": 1,
-            "formatters": {
-                "plain": {
-                    "format": "%(message)s",
-                },
-            },
-            "filters": {
-                "distributed_worker": {
-                    "()": "mahoraga._preload.DistributedWorker",
-                },
-            },
-            "handlers": {
-                "default": {
-                    "class": "mahoraga._preload.HTTPHandler",
-                    "formatter": "plain",
-                    "host": "127.0.0.1:8787",
-                    "url": "/log",
-                },
-            },
-            "loggers": {
-                "distributed.worker": {
-                    "filters": ["distributed_worker"],
-                },
-            },
-            "root": {
-                "handlers": ["default"],
-                "level": self.log.levelno(),
-            },
-            "disable_existing_loggers": False,
-        }
-        os.environ["DASK_INTERNAL_INHERIT_CONFIG"] = dask.config.serialize(
-            {"distributed": {"logging": log_config}},
-        )
-
-        # FastAPI has not launched yet, collect worker logs with Tornado
-        dask.config.set({
-            "distributed.scheduler.http.routes": ["mahoraga._preload"],
-        })
-        async with distributed.LocalCluster(
-            n_workers=min(
-                sum(len(channel.platforms) for channel in self.shard.values()),
-                dask.system.CPU_COUNT or 1,
-            ),
-            threads_per_worker=1,
-            dashboard_address=cast("str", None),
-            asynchronous=True,
-            preload="mahoraga._preload",
-            preload_argv=["--log-level", self.log.level],
-        ) as cluster, distributed.Client(
-            cluster,
-            asynchronous=True,
-        ) as dask_client, _core.AsyncClient(
-            headers={"User-Agent": f"mahoraga/{__version__}"},
-            timeout=self.upstream.timeout.to_httpx(),
-            follow_redirects=False,
-            limits=httpx2.Limits(
-                max_connections=self.server.limit_concurrency,
-                keepalive_expiry=self.server.keep_alive,
-            ),
-            rfc=True,
-            storage=hishel.AsyncSqliteStorage(
-                connection=await anysqlite.connect(":memory:"),
-                default_ttl=600.,
-            ),
-            verify=ssl.create_default_context(cafile=certifi.where()),
-        ) as httpx_client:
-            yield {
-                "config": self,
-                "dask_client": dask_client,
-                "downloader": pooch_rattler.Downloader(),
-                "futures": set(),
-                "httpx_client": httpx_client,
-                "locks": _core.WeakValueDictionary(),
-                "statistics": _core.Statistics(
-                    backup_servers=self.upstream.backup,
-                ),
-            }
-
-    @no_type_check
-    def loop_factory(self) -> asyncio.AbstractEventLoop:
-        loop = uvloop.new_event_loop()
-        if self.eager_task_execution:
-            loop.set_task_factory(asyncio.eager_task_factory)
-        return loop
-
-    def rattler_gateway(self, cache_action: CacheAction) -> rattler.Gateway:
+    @functools.cached_property
+    def rattler_client(self) -> rattler.Client:
         host = self.server.host
         if host.is_unspecified:
             host = ipaddress.IPv4Address("127.0.0.1")
@@ -486,10 +298,16 @@ class Config(pydantic_settings.BaseSettings, **_model_config):
             mirrors[str(_HttpUrl(f"{str(v).rstrip('/')}/{k}/"))] = [
                 str(_HttpUrl(f"http://{host}:{port}/conda/{k}/")),
             ]
+        return rattler.Client([rattler.networking.MirrorMiddleware(mirrors)])
+
+    def rattler_gateway(
+        self,
+        cache_action: rattler.networking.fetch_repo_data.CacheAction,
+    ) -> rattler.Gateway:
         return rattler.Gateway(
             pathlib.Path("repodata-cache"),
             rattler.SourceConfig(cache_action=cache_action),
-            client=rattler.Client([rattler.networking.MirrorMiddleware(mirrors)]),
+            client=self.rattler_client,
         )
 
     @classmethod
@@ -508,14 +326,7 @@ class Config(pydantic_settings.BaseSettings, **_model_config):
         )
 
 
-@functools.lru_cache(maxsize=1)
-def _rattler_client(host: ipaddress.IPv4Address, port: int) -> rattler.Client:
-    if host.is_unspecified:
-        host = ipaddress.IPv4Address("127.0.0.1")
-    return rattler.Client([
-        rattler.networking.MirrorMiddleware({
-            "https://conda.anaconda.org/": [
-                str(_HttpUrl(f"http://{host}:{port}/conda/")),
-            ],
-        }),
-    ])
+class TOMLConfig(InMemoryConfig):
+    model_config = pydantic_settings.SettingsConfigDict(
+        toml_file="mahoraga.toml",
+    )
