@@ -14,11 +14,13 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: FantasticFiasco/action-update-license-year@v3
+      - uses: octivi/update-copyright-year@v1
+      - uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          path: |
-            src/**/*.py
-            scripts/*.py
-          commitTitle: 📄 Update license year
-          prTitle: Happy New Year
+          commit-message: 📄 Update license year
+          branch: license/update-copyright-year
+          delete-branch: true
+          base: main
+          sign-commits: true
+          title: Happy New Year
