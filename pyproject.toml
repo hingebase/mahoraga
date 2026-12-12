@@ -1,5 +1,5 @@
 [build-system]
-requires = ["uv-build >=0.13.4,<0.14.0"]
+requires = ["uv-build >=0.13.14,<0.14.0"]
 build-backend = "uv_build"
 
 [project]
@@ -55,7 +55,7 @@ granian = [
 ]
 typing = [
     "granian >=2.8.6",
-    "msgpack-types ==0.3.0",
+    "msgpack-types >=0.8.0",
     "platformdirs >=4.11.0,<=4.14.5",
     "tomlkit >=0.15.2",
     "types-requests >=2.32.4",
@@ -115,7 +115,8 @@ max-doc-length = 72
 tables-out-of-order = "off"
 
 [tool.uv]
-required-version = ">=0.13.4"
+preview-features = ["pypi-attestations"]
+required-version = ">=0.13.14"
 
 [[tool.uv.index]]
 name = "testpypi"
