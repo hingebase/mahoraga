@@ -22,5 +22,4 @@ jobs:
         with:
           enable-cache: false
       - run: uv build
-      - uses: astral-sh/attest-action@v0.0.7
       - run: uv publish --trusted-publishing always
