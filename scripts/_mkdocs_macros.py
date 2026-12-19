@@ -199,7 +199,7 @@ async def _pyodide_lock(
     )
 
 
-async def _macros_data(env: MacroEnv, path: pathlib.Path):  # ruff: ignore[missing-return-type-private-function]
+async def _macros_data(env: MacroEnv, path: pathlib.Path):  # ruff: ignore[missing-return-annotation-for-private-function]
     class PyManager(_Settings, json_file_encoding="utf-8"):
         github_repo: ClassVar[str] = "python/pymanager"
         tag_name: str = ""
