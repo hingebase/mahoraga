@@ -101,17 +101,26 @@
 	handle /conda/*/label/*/*/*.tar.bz2 {
 		import mahoraga-conda-package
 	}
-	handle /conda/*/*/*.msgpack.zst {
+	handle /conda/*/*/repodata_shards.msgpack.zst {
 		import mahoraga-conda-package
 	}
-	handle /conda/*/*/shards/*.msgpack.zst {
+	handle /conda/*/label/*/*/repodata_shards.msgpack.zst {
+		import mahoraga-conda-package
+	}
+	handle /conda/*/*/*.msgpack.zst {
 		import mahoraga-conda-package
 	}
 	handle /conda/*/label/*/*/*.msgpack.zst {
 		import mahoraga-conda-package
 	}
-	handle /conda/*/label/*/*/shards/*.msgpack.zst {
+	handle /conda/conda-pypi/noarch/repodata_shards.msgpack.zst {
 		import mahoraga-conda-package
+	}
+	handle /conda/conda-pypi/noarch/shards/*.msgpack.zst {
+		import mahoraga-conda-package
+	}
+	handle /conda/conda-pypi/* {
+		respond 404
 	}
 
 	handle /log {
