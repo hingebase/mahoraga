@@ -68,7 +68,7 @@ dev = [
     "pydantic-settings >=2.16.0",
     "pygit2 >=1.21.0",
     "pyodide-lock >=0.1.0",
-    "zensical >=0.1.4",
+    "zensical >=0.1.7",
     "ziafont >=0.11.0",
 ]
 # Used by Zensical macros exclusively, no need to install
