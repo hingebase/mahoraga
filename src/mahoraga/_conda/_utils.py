@@ -22,7 +22,13 @@ __all__ = [
 import asyncio
 import itertools
 import posixpath
-lazy from collections.abc import Callable, Coroutine, Mapping, Sequence
+lazy from collections.abc import (
+    AsyncIterable,
+    Callable,
+    Coroutine,
+    Mapping,
+    Sequence,
+)
 lazy from typing import Any
 
 import fastapi
@@ -77,7 +83,7 @@ async def load_matching_record(
         package_format_selection = rattler.PackageFormatSelection.ONLY_CONDA
     else:
         package_format_selection = rattler.PackageFormatSelection.ONLY_TAR_BZ2
-    for record in await _load_records(
+    async for records in _load_records(
         _channels(channel, label, ctx["config"]),
         [rattler.Subdir(platform)],
         ctx["gateway_offline"],
@@ -91,8 +97,9 @@ async def load_matching_record(
             package_format_selection=package_format_selection,
         ),
     ):
-        if record.file_name == file_name:
-            return record
+        for record in records:
+            if record.file_name == file_name:
+                return record
     raise fastapi.HTTPException(404)
 
 
@@ -184,21 +191,22 @@ async def _load_records(
         [rattler.Gateway, Sequence[rattler.Channel], Sequence[rattler.Subdir]],
         Coroutine[Any, Any, list[list[rattler.RepoDataRecord]]],
     ],
-) -> Sequence[rattler.RepoDataRecord]:
+) -> AsyncIterable[Sequence[rattler.RepoDataRecord]]:
     message = "failed to persist temporary repodata.json file to "
     try:
         [records] = await query(gateway_offline, channels, platforms)
     except rattler.exceptions.GatewayError:
         pass
     else:
-        return records
+        yield records
     try:
         [records] = await query(gateway_online, channels, platforms)
     except rattler.exceptions.GatewayError as e:
         if not str(e).startswith(message):
-            return ()
+            return
     else:
-        return records
+        yield records
+        return
     await asyncio.to_thread(
         gateway_offline.clear_repodata_cache,
         channels[0],
@@ -210,8 +218,8 @@ async def _load_records(
     except rattler.exceptions.GatewayError as e:
         if str(e).startswith(message):
             raise
-        return ()
-    return records
+    else:
+        yield records
 
 
 _fetch_options = rattler.networking.FetchRepoDataOptions(
