@@ -133,9 +133,8 @@ class _Run(pydantic.BaseModel, validate_default=True):
         }
         with contextlib.chdir(self.root):
             match cfg := cast("dict[str, Any]", dask.config.config):
-                case {
-                    "distributed": {"logging-file-config": _, **ori} | {**ori},
-                }:
+                case {"distributed": {**ori}}:
+                    ori.pop("logging-file-config", None)
                     ori["logging"] = log_config
                     cfg["distributed"] = ori
                 case _:
