@@ -33,6 +33,7 @@ fetching some packages from Mahoraga. Then if everything goes well, press
 === "Linux/macOS"
 
     ``` sh
+    ulimit -n 10240
     uvx mahoraga run &>/dev/null &
     ```
 
