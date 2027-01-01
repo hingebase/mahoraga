@@ -15,7 +15,6 @@
 __all__ = ["router"]
 
 import asyncio
-import contextlib
 import contextvars
 import http
 import posixpath
@@ -66,18 +65,24 @@ async def get_pypi_project(
         ]
     ctx.run(_core.cache_action.set, "cache-or-fetch")
     caching_key = f"{project} {media_type}"
-    async with contextlib.AsyncExitStack() as stack:
-        await stack.enter_async_context(locks[caching_key])
-        return await asyncio.create_task(
-            _core.stream(
+    async with locks[caching_key]:
+        content = await asyncio.create_task(
+            _core.get(
                 urls,
                 headers={"Accept": media_type},
                 extensions={"caching": {"key": caching_key}},
-                media_type=media_type,
-                stack=stack,
             ),
             context=ctx,
         )
+    content = content.replace(
+        b"https://files.pythonhosted.org/packages/",
+        b"../../packages/",
+    )
+    return fastapi.Response(
+        content,
+        headers={"Cache-Control": "max-age=600"},
+        media_type=media_type,
+    )
 
 
 def _decide_content_type(accept: str | None) -> Literal[
