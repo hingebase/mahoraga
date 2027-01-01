@@ -35,7 +35,6 @@ Make an empty directory, `cd` to it, and then build the online version of PyApp:
     pixi exec -s gcc_linux-64 -s rust \
         cargo install --locked --no-track --root . pyapp
     PYAPP_INSTALL_DIR_MAHORAGA=temp \
-        UV_DEFAULT_INDEX={{ mahoraga_base_url }}/pypi/simple \
         UV_PYTHON=temp/python/bin/python3 \
         bin/pyapp
     ```
@@ -56,7 +55,6 @@ Make an empty directory, `cd` to it, and then build the online version of PyApp:
     export PYAPP_UV_SOURCE={{ mahoraga_base_url }}/uv/uv-aarch64-apple-darwin.tar.gz
     pixi exec -s rust cargo install --locked --no-track --root . pyapp
     PYAPP_INSTALL_DIR_MAHORAGA=temp \
-        UV_DEFAULT_INDEX={{ mahoraga_base_url }}/pypi/simple \
         UV_PYTHON=temp/python/bin/python3 \
         bin/pyapp
     ```
@@ -73,7 +71,6 @@ Make an empty directory, `cd` to it, and then build the online version of PyApp:
     export PYAPP_UV_SOURCE={{ mahoraga_base_url }}/uv/uv-x86_64-apple-darwin.tar.gz
     pixi exec -s rust cargo install --locked --no-track --root . pyapp
     PYAPP_INSTALL_DIR_MAHORAGA=temp \
-        UV_DEFAULT_INDEX={{ mahoraga_base_url }}/pypi/simple \
         UV_PYTHON=temp/python/bin/python3 \
         bin/pyapp
     ```
@@ -90,7 +87,6 @@ Make an empty directory, `cd` to it, and then build the online version of PyApp:
     $Env:PYAPP_UV_SOURCE = "{{ mahoraga_base_url }}/uv/uv-x86_64-pc-windows-msvc.zip"
     pixi exec -s rust cargo install --locked --no-track --root . pyapp
     $Env:PYAPP_INSTALL_DIR_MAHORAGA = "temp"
-    $Env:UV_DEFAULT_INDEX = "{{ mahoraga_base_url }}/pypi/simple"
     bin/pyapp
     ```
 

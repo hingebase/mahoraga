@@ -1,6 +1,6 @@
 # Tutorial
 ## Installation
-It's recommended to install Mahoraga with [uv][1] >=0.9.0:
+It's recommended to install Mahoraga with [uv][1] >=0.13.5:
 ``` sh
 uv tool install -U mahoraga
 ```
@@ -45,7 +45,7 @@ fetching some packages from Mahoraga. Then if everything goes well, press
 For better performance, you can set up a non-Python server in front of Mahoraga.
 Packages cached on disk can be served within that server, so that subsequent
 requests won't go to Mahoraga again.
-We provide configuration files for [Nginx][11] and [Caddy][6] out-of-the-box.
+We provide configuration files for [Nginx][11] and [Caddy][6] out of the box.
 === "Nginx"
 
     You can find the following Nginx configuration files in `~/.mahoraga/nginx`:
@@ -86,7 +86,7 @@ directly, but through Nginx or Caddy.
     Mahoraga serves on `{{ mahoraga_base_url }}` by default. Replace it with the
     actual URL exposed to your clients.
 ### uv
-To get started on your client machine, install [uv][1] >=0.9.10 if you haven't
+To get started on your client machine, install [uv][1] >=0.13.13 if you haven't
 got it elsewhere:
 === "Linux/macOS"
 
@@ -110,8 +110,11 @@ script before executing it.
 === "Linux/macOS"
 
     ```sh
-    UV_PYTHON_INSTALL_MIRROR={{ mahoraga_base_url }}/python-build-standalone \
-        uv run --default-index {{ mahoraga_base_url }}/pypi/simple \
+    UV_PROXY_INDEX=mahoraga-pypi={{ mahoraga_base_url }}/pypi/simple/ \
+        UV_PROXY_INDEX_MAHORAGA_PYPI_PROXY_FOR=https://pypi.org/simple/ \
+        UV_PROXY_INDEX_MAHORAGA_PYPI_ARTIFACT_BASE_URL={{ mahoraga_base_url }}/pypi/packages/ \
+        UV_PYTHON_INSTALL_MIRROR={{ mahoraga_base_url }}/python-build-standalone \
+        uv run --no-config --preview-features proxy-index \
         {{ mahoraga_base_url }}/static/client_config.py \
         {{ mahoraga_base_url }}
     ```
@@ -119,8 +122,11 @@ script before executing it.
 === "Windows"
 
     ``` powershell title="PowerShell"
+    $Env:UV_PROXY_INDEX = "mahoraga-pypi={{ mahoraga_base_url }}/pypi/simple/"
+    $Env:UV_PROXY_INDEX_MAHORAGA_PYPI_PROXY_FOR = "https://pypi.org/simple/"
+    $Env:UV_PROXY_INDEX_MAHORAGA_PYPI_ARTIFACT_BASE_URL = "{{ mahoraga_base_url }}/pypi/packages/"
     $Env:UV_PYTHON_INSTALL_MIRROR = "{{ mahoraga_base_url }}/python-build-standalone"
-    uv run --default-index {{ mahoraga_base_url }}/pypi/simple `
+    uv run --no-config --preview-features proxy-index `
         {{ mahoraga_base_url }}/static/client_config.py `
         {{ mahoraga_base_url }}
     ```
@@ -130,14 +136,14 @@ however a small shell trick can work:
 === "Linux/macOS"
 
     ``` sh
-    alias uv='uvx uv@0.9.10'
+    alias uv='uvx uv@0.13.13'
     ```
 
 === "Windows"
 
     ``` powershell title="PowerShell"
     function uv {
-        uvx 'uv@0.9.10' @args
+        uvx 'uv@0.13.13' @args
     }
     ```
 
@@ -166,12 +172,8 @@ The script respects the environment variable `PIXI_NO_PATH_UPDATE`
 ^[:octicons-link-external-16:][9]^ if present.  
 ### Pyodide
 #### Local development
-!!! info "Note"
-
-    Mirror configuration requires uv version 0.12.24 or later.
 For local development, we recommend installing [Pyodide][10] with uv. Make sure
-you have run the configuration script [above][3] with uv >=0.12.24. If in doubt,
-you may rerun it at any time.
+you have installed and configured uv >=0.13.13 as [above][3].
 Create a new virtual environment with Pyodide installed:
 ``` sh
 uv venv -p pyodide@{{ pyodide_python_version }}

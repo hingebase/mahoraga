@@ -28,18 +28,16 @@ For details, see https://hingebase.github.io/mahoraga/tutorial.html#uv
 
 import argparse
 import os
-import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 from pathlib import Path
-from typing import Any, cast
-lazy from collections.abc import MutableMapping
 
-import packaging.version
 import tomlkit.items
 from platformdirs import user_config_path
 from platformdirs.windows import _KNOWN_FOLDER_GUIDS, get_win_folder_via_ctypes  # pyright: ignore[reportPrivateUsage]  # ruff: ignore[import-private-name]
+lazy from pydantic import JsonValue
 
 _KNOWN_FOLDER_GUIDS["CSIDL_PROFILE"] = "{5E6C858F-0E22-4760-9AFE-EA3317B67173}"
+_PROXY_INDEX_NAME = "mahoraga-pypi"
 
 
 def _main() -> None:
@@ -169,79 +167,129 @@ def _update_rattler_mirrors(
     ]
 
 
-def _update_uv_config(mahoraga_base_url: str) -> None:
+def _update_uv_config(prefix: str) -> None:
     uv_config = _uv_config_file()
     try:
         f = uv_config.open("r+", encoding="utf-8")
     except OSError:
         data = {
-            "python-downloads-json-url":
-                f"{mahoraga_base_url}/uv/python-downloads.json",
-            "python-install-mirror":
-                f"{mahoraga_base_url}/python-build-standalone",
-            "index": [
+            "preview-features": ["proxy-index"],
+            "pyodide-install-mirror": f"{prefix}/pyodide",
+            "python-downloads-json-url": f"{prefix}/uv/python-downloads.json",
+            "python-install-mirror": f"{prefix}/python-build-standalone",
+            "proxy-index": [
                 {
-                    "url": f"{mahoraga_base_url}/pypi/simple",
-                    "default": True,
-                    "cache-control": {
-                        "api": "max-age=600",
-                        "files": "max-age=365000000, immutable",
-                    },
+                    "name": _PROXY_INDEX_NAME,
+                    "url": f"{prefix}/pypi/simple/",
+                    "artifact-base-url": f"{prefix}/pypi/packages/",
+                    "proxy-for": "https://pypi.org/simple/",
+                    "cache-control": {"files": "max-age=365000000, immutable"},
                 },
             ],
         }
-        _uv_pyodide_install_mirror(data, mahoraga_base_url)
         uv_config.parent.mkdir(parents=True, exist_ok=True)
         with uv_config.open("w", encoding="utf-8") as f:
             tomlkit.dump(data, f)
-    else:
-        with f:
-            doc = tomlkit.load(f)
-            doc["python-downloads-json-url"] = (
-                f"{mahoraga_base_url}/uv/python-downloads.json"
-            )
-            doc["python-install-mirror"] = (
-                f"{mahoraga_base_url}/python-build-standalone"
-            )
-            try:
-                indexes = doc["index"]
-            except KeyError:
-                doc["index"] = [
-                    {
-                        "url": f"{mahoraga_base_url}/pypi/simple",
-                        "default": True,
-                        "cache-control": {
-                            "api": "max-age=600",
-                            "files": "max-age=365000000, immutable",
-                        },
-                    },
-                ]
+        return
+    with f:
+        doc = tomlkit.load(f)
+        _uv_preview_features(doc)
+        doc["pyodide-install-mirror"] = f"{prefix}/pyodide"
+        doc["python-downloads-json-url"] = f"{prefix}/uv/python-downloads.json"
+        doc["python-install-mirror"] = f"{prefix}/python-build-standalone"
+        try:
+            indexes = doc["index"]
+        except KeyError:
+            pypi = "https://pypi.org/simple/"
+        else:
+            pypi = _update_uv_index(indexes, prefix)
+        try:
+            proxy_indexes = doc["proxy-index"]
+        except KeyError:
+            doc["proxy-index"] = [
+                {
+                    "name": _PROXY_INDEX_NAME,
+                    "url": f"{prefix}/pypi/simple/",
+                    "artifact-base-url": f"{prefix}/pypi/packages/",
+                    "proxy-for": pypi,
+                    "cache-control": {"files": "max-age=365000000, immutable"},
+                },
+            ]
+        else:
+            _update_uv_proxy_index(proxy_indexes, prefix, pypi)
+        f.seek(0)
+        tomlkit.dump(doc, f)
+        f.truncate()
+
+
+def _update_uv_index(indexes: list[JsonValue], mahoraga_base_url: str) -> str:
+    prefix = f"{mahoraga_base_url}/"
+    pypi = "https://pypi.org/simple/"
+    for i, index in reversed(list(enumerate(indexes))):
+        if not isinstance(index, dict):
+            del indexes[i]
+            continue
+        name = index.get("name")
+        if not (isinstance(name, str) and pypi != name != _PROXY_INDEX_NAME):
+            del indexes[i]
+            continue
+        url = index.get("url")
+        if not isinstance(url, str) or url.startswith(prefix):
+            del indexes[i]
+            continue
+        default = index.get("default", False)
+        if "https://pypi.org/simple" != url != "https://pypi.org/simple/":
+            if default is not False:
+                del index["default"]
+        else:
+            if default is not True:
+                index["default"] = True
+            if pypi == "https://pypi.org/simple/":
+                pypi = name
             else:
-                _update_uv_index(indexes, mahoraga_base_url)
-            _uv_pyodide_install_mirror(doc, mahoraga_base_url)
-            f.seek(0)
-            tomlkit.dump(doc, f)
-            f.truncate()
+                del indexes[i]
+    return pypi
 
 
-def _update_uv_index(
-    indexes: tomlkit.items.AoT,
+def _update_uv_proxy_index(
+    indexes: list[JsonValue],
     mahoraga_base_url: str,
+    pypi: str,
 ) -> None:
     prefix = f"{mahoraga_base_url}/"
-    for i, index in reversed(list(enumerate(indexes))):  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
-        if cast("str", index["url"]).startswith(prefix):
-            indexes.pop(i)
-    for index in indexes:  # pyright: ignore[reportUnknownVariableType]
-        if cast("dict[str, object]", index).get("default", False):
-            del index["default"]
-    indexes.append({  # pyright: ignore[reportUnknownMemberType]
-        "url": f"{mahoraga_base_url}/pypi/simple",
-        "default": True,
-        "cache-control": {
-            "api": "max-age=600",
-            "files": "max-age=365000000, immutable",
-        },
+    pypi_aliases = {
+        pypi,
+        "https://pypi.org/simple",
+        "https://pypi.org/simple/",
+    }
+    for i, index in reversed(list(enumerate(indexes))):
+        if not isinstance(index, dict):
+            del indexes[i]
+            continue
+        name = index.get("name")
+        if not (isinstance(name, str) and pypi != name != _PROXY_INDEX_NAME):
+            del indexes[i]
+            continue
+        url = index.get("url")
+        if not isinstance(url, str) or url.startswith(prefix):
+            del indexes[i]
+            continue
+        artifact_base_url = index.get("artifact-base-url")
+        if (
+            not isinstance(artifact_base_url, str)
+            or artifact_base_url.startswith(prefix)
+        ):
+            del indexes[i]
+            continue
+        proxy_for = index.get("proxy-for")
+        if not isinstance(proxy_for, str) or proxy_for in pypi_aliases:
+            del indexes[i]
+    indexes.append({
+        "name": _PROXY_INDEX_NAME,
+        "url": f"{mahoraga_base_url}/pypi/simple/",
+        "artifact-base-url": f"{mahoraga_base_url}/pypi/packages/",
+        "proxy-for": pypi,
+        "cache-control": {"files": "max-age=365000000, immutable"},
     })
 
 
@@ -273,16 +321,17 @@ def _uv_config_file() -> Path:
     return _user_config_path("uv") / "uv.toml"
 
 
-def _uv_pyodide_install_mirror(
-    doc: MutableMapping[str, Any],
-    mahoraga_base_url: str,
-) -> None:
-    version = subprocess.check_output(  # ruff: ignore[subprocess-without-shell-equals-true]
-        [os.getenv("UV", "uv"), "self", "version", "--short"],
-        encoding="ascii",
-    ).rstrip()
-    if packaging.version.parse(version) >= packaging.version.parse("0.12.24"):
-        doc["pyodide-install-mirror"] = f"{mahoraga_base_url}/pyodide"
+def _uv_preview_features(doc: tomlkit.TOMLDocument) -> None:
+    try:
+        preview_features = doc["preview-features"]
+    except KeyError:
+        doc["preview-features"] = ["proxy-index"]
+    else:
+        if isinstance(preview_features, tomlkit.items.Array):
+            if "proxy-index" not in preview_features:
+                preview_features.append("proxy-index")  # pyright: ignore[reportUnknownMemberType]
+        elif preview_features is not True:
+            doc["preview-features"] = ["proxy-index"]
 
 
 if __name__ == "__main__":

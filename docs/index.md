@@ -8,7 +8,6 @@
 
     *The answer to Python package and project management.* Set up Python itself
     and PyPI packages, all in one place.
-    [:octicons-arrow-right-24: Docs](tutorial.md#uv)
 
 - [![Pixi](https://pixi.prefix.dev/latest/assets/pixi.png){ .middle width="36" }][2]　__Pixi__
 
@@ -16,7 +15,6 @@
 
     *Not only Python.* Install toolchains for [various programming languages][3]
     and take full control of your workflow.
-    [:octicons-arrow-right-24: Docs](tutorial.md#pixi)
 
 - [![Pyodide](https://pyodide.org/en/stable/_static/pyodide-logo-light.svg#only-light){ .middle width="70" }![Pyodide](https://pyodide.org/en/stable/_static/pyodide-logo-dark.svg#only-dark){ .middle width="70" }][4]　__Pyodide__
 
@@ -40,6 +38,14 @@
 
 ## Features
 <div class="grid cards" markdown>
+
+- :fontawesome-solid-gears:{ .lg .middle }　__Foolproof client configuration__
+
+    ---
+
+    Configure uv, Pixi and other [Rattler][12]-based tools on your client
+    machine within a single command.
+    [:octicons-arrow-right-24: Docs](tutorial.md#uv)
 
 - :material-scale-balance:{ .lg .middle }　__Proxy load balancing__
 
@@ -66,12 +72,6 @@
     Automatically updated every hour.
     [:octicons-arrow-right-24: Docs][11]
 
-> :simple-pypi:{ .lg .middle }　__[PEP 658][12] distribution metadata__
->
-> ---
->
-> Coming soon ...
-
 </div>
 
 [1]: https://docs.astral.sh/uv/
@@ -85,4 +85,4 @@
 [9]: https://mamba.readthedocs.io/en/latest/
 [10]: https://conda.org/learn/ceps/cep-0016/
 [11]: advanced/shards.md
-[12]: https://peps.python.org/pep-0658/
+[12]: https://github.com/conda/rattler
