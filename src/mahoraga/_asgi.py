@@ -50,7 +50,7 @@ import uvicorn.logging
 lazy import granian.constants
 lazy import granian.http
 lazy import granian.log
-lazy import granian.server.embed
+lazy import granian.server.embed.asyncio
 lazy import granian.utils.proxies
 lazy from starlette.types import ASGIApp
 
@@ -318,7 +318,7 @@ class Config(_config.TOMLConfig):
                 "Callable[[ASGIApp], ASGIApp]",
                 granian.utils.proxies.wrap_asgi_with_proxy_headers,
             )
-            server = granian.server.embed.Server(
+            server = granian.server.embed.asyncio.Server(
                 target=lambda: middleware(_make_app(self)),
                 address=str(self.server.host),
                 port=self.server.port,
