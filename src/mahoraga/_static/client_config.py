@@ -37,6 +37,7 @@ from platformdirs.windows import _KNOWN_FOLDER_GUIDS, get_win_folder_via_ctypes 
 lazy from pydantic import JsonValue
 
 _KNOWN_FOLDER_GUIDS["CSIDL_PROFILE"] = "{5E6C858F-0E22-4760-9AFE-EA3317B67173}"
+_PARSELMOUTH = "https://raw.githubusercontent.com/prefix-dev/parselmouth/main/files/"
 _PROXY_INDEX_NAME = "mahoraga-pypi"
 
 
@@ -91,80 +92,62 @@ def _rattler_config_file() -> Path:
             os.environ["XDG_CONFIG_HOME"] = backup
 
 
-def _update_rattler_config(config_file: Path, mahoraga_base_url: str) -> None:
+def _update_rattler_config(config_file: Path, prefix: str) -> None:
     try:
         f = config_file.open("r+", encoding="utf-8")
     except OSError:
         data = {
             "mirrors": {
-                "https://conda.anaconda.org/": [f"{mahoraga_base_url}/conda/"],
-                "https://pypi.org/simple/": [
-                    f"{mahoraga_base_url}/pypi/simple/",
-                ],
-                "https://files.pythonhosted.org/": [
-                    f"{mahoraga_base_url}/pypi/",
-                ],
-                "https://raw.githubusercontent.com/prefix-dev/parselmouth/main/files/":
-                    [f"{mahoraga_base_url}/parselmouth/compressed-v0/"],
+                "https://conda.anaconda.org/": [f"{prefix}/conda/"],
+                "https://pypi.org/simple/": [f"{prefix}/pypi/simple/"],
+                "https://files.pythonhosted.org/": [f"{prefix}/pypi/"],
+                _PARSELMOUTH: [f"{prefix}/parselmouth/compressed-v0/"],
                 "https://conda-mapping.prefix.dev/": [
-                    f"{mahoraga_base_url}/parselmouth/",
+                    f"{prefix}/parselmouth/",
                 ],
             },
         }
         config_file.parent.mkdir(parents=True, exist_ok=True)
         with config_file.open("w", encoding="utf-8") as f:
             tomlkit.dump(data, f)
-    else:
-        with f:
-            doc = tomlkit.load(f)
-            try:
-                mirrors = doc["mirrors"]
-            except KeyError:
-                doc["mirrors"] = {
-                    "https://conda.anaconda.org/": [
-                        f"{mahoraga_base_url}/conda/",
-                    ],
-                    "https://pypi.org/simple/": [
-                        f"{mahoraga_base_url}/pypi/simple/",
-                    ],
-                    "https://files.pythonhosted.org/": [
-                        f"{mahoraga_base_url}/pypi/",
-                    ],
-                    "https://raw.githubusercontent.com/prefix-dev/parselmouth/main/files/":
-                        [f"{mahoraga_base_url}/parselmouth/compressed-v0/"],
-                    "https://conda-mapping.prefix.dev/": [
-                        f"{mahoraga_base_url}/parselmouth/",
-                    ],
-                }
-            else:
-                _update_rattler_mirrors(mirrors, mahoraga_base_url)
-            f.seek(0)
-            tomlkit.dump(doc, f)
-            f.truncate()
+        return
+    with f:
+        doc = tomlkit.load(f)
+        try:
+            mirrors = doc["mirrors"]
+        except KeyError:
+            doc["mirrors"] = {
+                "https://conda.anaconda.org/": [f"{prefix}/conda/"],
+                "https://pypi.org/simple/": [f"{prefix}/pypi/simple/"],
+                "https://files.pythonhosted.org/": [f"{prefix}/pypi/"],
+                _PARSELMOUTH: [f"{prefix}/parselmouth/compressed-v0/"],
+                "https://conda-mapping.prefix.dev/": [
+                    f"{prefix}/parselmouth/",
+                ],
+            }
+        else:
+            _update_rattler_mirrors(mirrors, prefix)
+        f.seek(0)
+        tomlkit.dump(doc, f)
+        f.truncate()
 
 
-def _update_rattler_mirrors(
-    mirrors: tomlkit.items.Table,
-    mahoraga_base_url: str,
-) -> None:
+def _update_rattler_mirrors(mirrors: tomlkit.items.Table, prefix: str) -> None:
     # basedpyright fails to infer the type of `list(mirrors)`
     for k in list(iter(mirrors)):
         if k.startswith((
             "https://conda.anaconda.org",
             "https://pypi.org",
+            "https://files.pythonhosted.org",
             "https://raw.githubusercontent.com/prefix-dev/parselmouth/main/files",
             "https://conda-mapping.prefix.dev",
         )):
             del mirrors[k]
-    mirrors["https://conda.anaconda.org/"] = [f"{mahoraga_base_url}/conda/"]
-    mirrors["https://pypi.org/simple/"] = [f"{mahoraga_base_url}/pypi/simple/"]
-    mirrors["https://files.pythonhosted.org/"] = [f"{mahoraga_base_url}/pypi/"]
-    mirrors[
-        "https://raw.githubusercontent.com/prefix-dev/parselmouth/main/files/"
-    ] = [f"{mahoraga_base_url}/parselmouth/compressed-v0/"]
-    mirrors["https://conda-mapping.prefix.dev/"] = [
-        f"{mahoraga_base_url}/parselmouth/",
-    ]
+    mirrors["https://conda.anaconda.org/"] = [f"{prefix}/conda/"]
+    mirrors["https://pypi.org/simple/"] = [f"{prefix}/pypi/simple/"]
+    mirrors["https://files.pythonhosted.org/"] = [f"{prefix}/pypi/"]
+    mirrors[_PARSELMOUTH] = [f"{prefix}/parselmouth/compressed-v0/"]
+    mirrors["https://conda-mapping.prefix.dev/"] = [f"{prefix}/parselmouth/"]
 
 
 def _update_uv_config(prefix: str) -> None:
