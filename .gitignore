@@ -13,8 +13,5 @@ wheels/
 .cache
 site
 
-# Exclude uv.lock which contains private addresses
-uv.lock
-
 # GitHub Release preview
 scripts/github-release-preview.md
